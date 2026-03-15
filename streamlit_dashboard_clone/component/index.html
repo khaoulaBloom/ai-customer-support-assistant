@@ -1,0 +1,718 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style id="dynamic-css"></style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    function sendMessage(type, data) {
+      const outData = Object.assign({
+        isStreamlitMessage: true,
+        type: type,
+      }, data || {});
+      window.parent.postMessage(outData, "*");
+    }
+
+    function setComponentReady() {
+      sendMessage("streamlit:componentReady", { apiVersion: 1 });
+    }
+
+    function setFrameHeight(height) {
+      sendMessage("streamlit:setFrameHeight", { height: height });
+    }
+
+    function setComponentValue(value) {
+      sendMessage("streamlit:setComponentValue", { value: value });
+    }
+
+    function escapeHtml(value) {
+      if (value === null || value === undefined) return "";
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderAnalyzePage(data) {
+      const showResults = !!data.show_results;
+      const category = escapeHtml(data.category || "");
+      const summary = escapeHtml(data.summary || "");
+      const reply = escapeHtml(data.suggested_reply || "");
+      const similar = Array.isArray(data.similar_tickets) ? data.similar_tickets : [];
+
+      const similarList = similar.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+
+      const titleClass = showResults ? "" : "result-hidden";
+      const leftClass = showResults ? "left-stack" : "left-stack panel-hidden";
+      const billIconClass = category ? "bill-icon" : "bill-icon hidden";
+      const sparkIconClass = summary ? "spark" : "spark hidden";
+
+      const categoryChip = category
+        ? `<span class=\"category-chip\">${category.charAt(0).toUpperCase()}${category.slice(1)}</span>`
+        : "";
+
+      return `
+        <h1>AI Customer Support Dashboard</h1>
+
+        <section class="input-card">
+          <div class="search-box">
+            <input id="ticketInput" class="ticket-input" type="text" value="${escapeHtml(data.message || "")}" placeholder="Enter a customer support message to analyze" />
+            <span class="search-arrow">›</span>
+          </div>
+          <button id="analyzeBtn" class="analyze-btn">Analyze</button>
+        </section>
+
+        <h2 id="analysisTitle" class="${titleClass}">AI Analysis</h2>
+        <div class="analysis-grid">
+          <div id="resultSection" class="${leftClass}">
+            <section class="analysis-card">
+              <div class="card-title"><span class="card-icon category"></span>Category</div>
+              <div id="categoryRow" class="pill-row"><span id="billIcon" class="${billIconClass}">≣</span>${categoryChip}<span class="row-arrow">›</span></div>
+            </section>
+
+            <section class="analysis-card">
+              <div class="card-title"><span class="card-icon summary"></span>Summary</div>
+              <div id="summaryRow" class="summary-row"><span id="sparkIcon" class="${sparkIconClass}">✦</span><span id="summaryValue">${summary}</span><span class="row-arrow">›</span></div>
+            </section>
+
+            <section class="analysis-card">
+              <div class="card-title"><span class="card-icon reply"></span>Suggested Reply</div>
+              <div id="replyValue" class="reply-box">${reply}</div>
+            </section>
+
+            <section class="analysis-card">
+              <div class="card-title"><span class="card-icon reply"></span>Similar Tickets</div>
+              <div class="similar-box"><ul>${similarList}</ul></div>
+            </section>
+          </div>
+
+          ${renderHelpCard(data.assistant || "")}
+        </div>
+      `;
+    }
+
+    function renderSimplePage(title, assistant) {
+      return `
+        <h1>AI Customer Support Dashboard</h1>
+        <h2>${title}</h2>
+        <div class="analysis-grid">
+          <div class="left-stack">
+            <section class="analysis-card">
+              <div class="card-title"><span class="card-icon summary"></span>${title} Page</div>
+              <div class="reply-box">This page is ready. We can build it next.</div>
+            </section>
+          </div>
+          ${renderHelpCard(assistant)}
+        </div>
+      `;
+    }
+
+    function renderLoginPage(data) {
+      const assistant = data.assistant || "";
+      const authError = escapeHtml(data.auth_error || "");
+      return `
+        <div class="auth-shell">
+          <h1 class="auth-title">AI Customer Support Dashboard</h1>
+          <img src="${assistant}" alt="assistant" class="auth-robot" />
+
+          <section class="auth-card">
+            <h2 class="auth-card-title">Welcome Back!</h2>
+
+            <div class="auth-input-row">
+              <span class="auth-input-icon">✉</span>
+              <input id="authEmail" class="auth-input" type="email" placeholder="Email" />
+            </div>
+
+            <div class="auth-input-row">
+              <span class="auth-input-icon">🔒</span>
+              <input id="authPassword" class="auth-input" type="password" placeholder="Password" />
+              <span class="auth-forgot">Forgot password?</span>
+            </div>
+
+            <button id="authLoginBtn" class="auth-login-btn">Login</button>
+            ${authError ? `<div class="auth-error">${authError}</div>` : ""}
+
+            <div class="auth-signup">Don't have an account? <span id="goSignup" class="auth-link">Sign Up</span></div>
+          </section>
+
+        </div>
+      `;
+    }
+
+    function renderSignupPage(data) {
+      const authError = escapeHtml(data.auth_error || "");
+      return `
+        <div class="auth-shell auth-signup-shell">
+          <h1 class="auth-title">AI Customer Support Dashboard</h1>
+
+          <section class="auth-card auth-signup-card">
+            <h2 class="auth-card-title">Sign Up</h2>
+            <div class="auth-subtitle">Create your account to access the dashboard</div>
+
+            <div class="auth-grid-2">
+              <div class="auth-input-row">
+                <span class="auth-input-icon">◯</span>
+                <input id="signupFullName" class="auth-input" type="text" placeholder="Full Name" />
+              </div>
+              <div class="auth-input-row">
+                <span class="auth-input-icon">✉</span>
+                <input id="signupEmail" class="auth-input" type="email" placeholder="Email Address" />
+              </div>
+              <div class="auth-input-row">
+                <span class="auth-input-icon">🔒</span>
+                <input id="signupPassword" class="auth-input" type="password" placeholder="Password" />
+              </div>
+              <div class="auth-input-row">
+                <span class="auth-input-icon">🔒</span>
+                <input id="signupConfirmPassword" class="auth-input" type="password" placeholder="Confirm Password" />
+                <span class="auth-forgot">◉</span>
+              </div>
+            </div>
+
+            <button id="signupBtn" class="auth-login-btn auth-signup-btn">Sign Up</button>
+            ${authError ? `<div class="auth-error">${authError}</div>` : ""}
+            <div class="auth-signup">Already have an account? <span id="goLogin" class="auth-link">Log In</span></div>
+          </section>
+        </div>
+      `;
+    }
+
+    function bindLoginControls() {
+      const email = document.getElementById("authEmail");
+      const password = document.getElementById("authPassword");
+      const loginBtn = document.getElementById("authLoginBtn");
+      if (!email || !password || !loginBtn) return;
+
+      const emitLogin = () => {
+        setComponentValue({
+          action: "login",
+          email: (email.value || "").trim(),
+          password: (password.value || "").trim(),
+          event_ts: Date.now(),
+        });
+      };
+
+      loginBtn.addEventListener("click", emitLogin);
+      [email, password].forEach((el) => {
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            emitLogin();
+          }
+        });
+      });
+
+      const goSignup = document.getElementById("goSignup");
+      if (goSignup) {
+        goSignup.addEventListener("click", () => {
+          setComponentValue({ action: "switch_auth", mode: "signup", event_ts: Date.now() });
+        });
+      }
+    }
+
+    function bindSignupControls() {
+      const fullName = document.getElementById("signupFullName");
+      const email = document.getElementById("signupEmail");
+      const password = document.getElementById("signupPassword");
+      const confirmPassword = document.getElementById("signupConfirmPassword");
+      const signupBtn = document.getElementById("signupBtn");
+      if (!fullName || !email || !password || !confirmPassword || !signupBtn) return;
+
+      const emitSignup = () => {
+        setComponentValue({
+          action: "signup",
+          full_name: (fullName.value || "").trim(),
+          email: (email.value || "").trim(),
+          password: (password.value || "").trim(),
+          confirm_password: (confirmPassword.value || "").trim(),
+          event_ts: Date.now(),
+        });
+      };
+
+      signupBtn.addEventListener("click", emitSignup);
+      [fullName, email, password, confirmPassword].forEach((el) => {
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            emitSignup();
+          }
+        });
+      });
+
+      const goLogin = document.getElementById("goLogin");
+      if (goLogin) {
+        goLogin.addEventListener("click", () => {
+          setComponentValue({ action: "switch_auth", mode: "login", event_ts: Date.now() });
+        });
+      }
+    }
+
+    function settingsInfo(key) {
+      const map = {
+        notifications: {
+          title: "Notification Preferences",
+          text: "Mode is set to Email notifications. Ticket alerts, assignment updates, and resolution messages will be sent to your registered inbox.",
+          items: ["Delivery: Email", "Urgent alerts enabled", "Daily summary enabled"],
+        },
+        language: {
+          title: "Language",
+          text: "Current interface language is English (US). Date formatting and generated system labels follow this locale.",
+          items: ["Locale: en-US", "Date format: Month Day, Year", "Can be changed anytime"],
+        },
+        password: {
+          title: "Change Password",
+          text: "Use a strong password with letters, numbers, and symbols. Password reset links are sent to your account email.",
+          items: ["Minimum length: 8", "2FA recommended", "Last updated: 3 weeks ago"],
+        },
+        account: {
+          title: "Account Information",
+          text: "Your account profile contains organization name, support email, and role permissions used by the dashboard.",
+          items: ["Plan: Pro Team", "Role: Admin", "Region: US"],
+        },
+      };
+      return map[key] || map.notifications;
+    }
+
+    function renderSettingsDetails(key) {
+      const info = settingsInfo(key);
+      return `
+        <div class="settings-mini-title">${escapeHtml(info.title)}</div>
+        <div class="settings-mini-text">${escapeHtml(info.text)}</div>
+        <ul class="settings-mini-list">
+          ${info.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+        </ul>
+      `;
+    }
+
+    function renderSettingsPage() {
+      return `
+        <h1 class="settings-title">Settings</h1>
+
+        <section class="settings-main-card">
+          <div class="settings-section-title">General Settings</div>
+
+          <button class="settings-item" data-settings-key="notifications">
+            <span class="settings-item-label">Notification Preferences</span>
+            <span class="settings-item-value">Email</span>
+            <span class="settings-item-arrow">›</span>
+          </button>
+
+          <button class="settings-item" data-settings-key="language">
+            <span class="settings-item-label">Language</span>
+            <span class="settings-item-value">English (US)</span>
+            <span class="settings-item-arrow">›</span>
+          </button>
+
+          <div class="settings-section-title profile-title">Profile Settings</div>
+
+          <button class="settings-item" data-settings-key="password">
+            <span class="settings-item-label settings-icon-label"><span class="settings-icon">🔒</span>Change Password</span>
+            <span class="settings-item-value"></span>
+            <span class="settings-item-arrow">›</span>
+          </button>
+
+          <button class="settings-item" data-settings-key="account">
+            <span class="settings-item-label settings-icon-label"><span class="settings-icon">◯</span>Account Information</span>
+            <span class="settings-item-value"></span>
+            <span class="settings-item-arrow">›</span>
+          </button>
+
+          <div id="settingsMiniPanel" class="settings-mini-panel">
+            ${renderSettingsDetails("notifications")}
+          </div>
+
+          <div class="settings-actions">
+            <button id="settingsSaveBtn" class="settings-save-btn">Save Changes</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function bindSettingsPageControls() {
+      const miniPanel = document.getElementById("settingsMiniPanel");
+      if (!miniPanel) return;
+
+      document.querySelectorAll(".settings-item[data-settings-key]").forEach((item) => {
+        item.addEventListener("click", () => {
+          const key = item.getAttribute("data-settings-key") || "notifications";
+          miniPanel.innerHTML = renderSettingsDetails(key);
+        });
+      });
+
+      const saveBtn = document.getElementById("settingsSaveBtn");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", () => {
+          miniPanel.innerHTML = `
+            <div class="settings-mini-title">Settings Saved</div>
+            <div class="settings-mini-text">Your settings were saved successfully.</div>
+            <ul class="settings-mini-list">
+              <li>General settings updated</li>
+              <li>Profile settings updated</li>
+            </ul>
+          `;
+        });
+      }
+    }
+
+    function renderHomePage(data) {
+      const assistant = data.assistant || "";
+      return `
+        <h1>AI Customer Support Dashboard</h1>
+
+        <section class="home-hero">
+          <div class="home-hero-left">
+            <h2 class="home-title">Welcome back!</h2>
+            <p class="home-subtext">
+              Analyze customer support messages using AI to categorize tickets and generate suggested replies.
+            </p>
+          </div>
+          <img src="${assistant}" alt="assistant" class="home-hero-img" />
+        </section>
+
+        <section class="home-cards">
+          <article class="home-card">
+            <div class="home-icon">🗂️</div>
+            <div class="home-card-title">Analyze Tickets</div>
+            <div class="home-card-sub">AI Analyzed Responses</div>
+          </article>
+
+          <article class="home-card">
+            <div class="home-icon">🕘</div>
+            <div class="home-card-title">Ticket History</div>
+            <div class="home-card-sub">View Past Tickets</div>
+          </article>
+
+          <article class="home-card">
+            <div class="home-icon">📈</div>
+            <div class="home-card-title">Analytics</div>
+            <div class="home-card-sub">Support Trends</div>
+          </article>
+        </section>
+
+        <section class="home-status">
+          <div class="home-status-item">✓ AI-Powered NLP</div>
+          <div class="home-status-item">✓ Response System Ready</div>
+          <div class="home-status-item">✓ Models Active!</div>
+        </section>
+      `;
+    }
+
+    function historyTagClass(category) {
+      const categoryLower = String(category || "").toLowerCase();
+      if (categoryLower.includes("technical")) return "technical";
+      if (categoryLower.includes("account")) return "technical2";
+      return "billing";
+    }
+
+    function historyStatusClass(status, statusVariant) {
+      const statusLower = String(status || "").toLowerCase();
+      const variantLower = String(statusVariant || "").toLowerCase();
+      if (variantLower === "teal") return "teal";
+      if (statusLower === "high") return "high";
+      if (statusLower === "medium" || statusLower === "how") return "medium";
+      return "low";
+    }
+
+    function buildHistoryRow(row) {
+      const id = escapeHtml(row.id || "");
+      const date = escapeHtml(row.date || "");
+      const category = escapeHtml(row.category || "");
+      const summary = escapeHtml(row.summary || "");
+      const status = escapeHtml(row.status || "Low");
+      const tagClass = historyTagClass(row.category || "");
+      const statusClass = historyStatusClass(row.status || "", row.status_variant || "");
+
+      return `
+        <div class="history-row">
+          <div>${id}</div>
+          <div>${date}</div>
+          <div><span class="tag ${tagClass}">${category}</span></div>
+          <div class="history-summary-cell">${summary}</div>
+          <div><span class="status ${statusClass}">${status}</span></div>
+          <div>›</div>
+        </div>
+      `;
+    }
+
+    function renderHistoryRows(rows) {
+      if (!rows.length) {
+        return `
+          <div class="history-row history-empty">
+            <div></div><div></div><div></div><div>No tickets yet. Analyze a ticket to add it here.</div><div></div><div></div>
+          </div>
+        `;
+      }
+      return rows.map((row) => buildHistoryRow(row)).join("");
+    }
+
+    function renderHistoryPage(data) {
+      const assistant = data.assistant || "";
+      const rows = Array.isArray(data.history_rows) ? data.history_rows : [];
+      const total = escapeHtml(data.history_total || rows.length || 0);
+      const avgResponse = escapeHtml(data.history_avg_response || "< 2");
+
+      return `
+        <h1>Ticket History</h1>
+
+        <section class="history-filter-card">
+          <div class="history-filter-main">
+            <span class="history-search-icon">⌕</span>
+            <input id="historySearchInput" class="history-search-input" type="text" placeholder="Search ticket history..." />
+            <span class="history-filter-divider"></span>
+            <select id="historyCategoryFilter" class="history-filter-select">
+              <option value="">All Categories</option>
+            </select>
+            <span class="history-filter-divider"></span>
+            <select id="historyDateFilter" class="history-filter-select">
+              <option value="">All Dates</option>
+            </select>
+          </div>
+          <button id="historyExportBtn" class="history-export-btn">⬇ Export ⌄</button>
+        </section>
+
+        <section class="history-layout">
+          <div class="history-table-card">
+            <div class="history-row history-head">
+              <div>ID</div><div>Date</div><div>Category</div><div>Summary</div><div>Status</div><div></div>
+            </div>
+            <div id="historyRowsWrap">${renderHistoryRows(rows)}</div>
+          </div>
+
+          <aside class="history-insights">
+            <img src="${assistant}" alt="assistant" class="assistant-img history-assistant" />
+            <div class="insights-body">
+              <div class="insights-title">Ticket Insights</div>
+              <div class="insights-sub">Picket 30 cuts</div>
+              <div class="insights-chart">
+                <svg viewBox="0 0 320 122" class="insights-chart-svg" aria-hidden="true">
+                  <polyline points="0,96 40,60 80,86 120,64 160,92 200,52 240,76 280,72 320,18" class="chart-line-main"></polyline>
+                  <polyline points="0,100 38,74 76,88 114,72 152,94 190,82 228,66 266,84 304,64" class="chart-line-soft"></polyline>
+                  <circle cx="40" cy="60" r="5" class="chart-dot"></circle>
+                  <circle cx="80" cy="86" r="4" class="chart-dot"></circle>
+                  <circle cx="120" cy="64" r="5" class="chart-dot"></circle>
+                  <circle cx="160" cy="92" r="5" class="chart-dot"></circle>
+                  <circle cx="200" cy="52" r="5" class="chart-dot"></circle>
+                  <circle cx="240" cy="76" r="5" class="chart-dot"></circle>
+                  <circle cx="320" cy="18" r="5" class="chart-dot"></circle>
+                </svg>
+              </div>
+              <div class="insights-footer">
+                <div><b>${total}</b><span>Total Tickets</span></div>
+                <div><b>${avgResponse}</b><span>min Avg Response Time</span></div>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <section class="history-status">
+          <div class="history-status-item">✓ AI-Powered NLP</div>
+          <div class="history-status-item">✓ Response System Ready</div>
+          <div class="history-status-item">✓ Models Active!</div>
+        </section>
+      `;
+    }
+
+    function bindHistoryControls(rows) {
+      const searchInput = document.getElementById("historySearchInput");
+      const categoryFilter = document.getElementById("historyCategoryFilter");
+      const dateFilter = document.getElementById("historyDateFilter");
+      const exportBtn = document.getElementById("historyExportBtn");
+      const rowsWrap = document.getElementById("historyRowsWrap");
+
+      if (!searchInput || !categoryFilter || !dateFilter || !exportBtn || !rowsWrap) return;
+
+      const categories = [...new Set(rows.map((r) => String(r.category || "").trim()).filter(Boolean))];
+      const dates = [...new Set(rows.map((r) => String(r.date || "").trim()).filter(Boolean))];
+
+      categoryFilter.innerHTML = `<option value="">All Categories</option>${categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}`;
+      dateFilter.innerHTML = `<option value="">All Dates</option>${dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("")}`;
+
+      let filteredRows = [...rows];
+
+      const applyFilters = () => {
+        const q = searchInput.value.trim().toLowerCase();
+        const category = categoryFilter.value.trim().toLowerCase();
+        const date = dateFilter.value.trim().toLowerCase();
+
+        filteredRows = rows.filter((row) => {
+          const rowId = String(row.id || "").toLowerCase();
+          const rowDate = String(row.date || "").toLowerCase();
+          const rowCategory = String(row.category || "").toLowerCase();
+          const rowSummary = String(row.summary || "").toLowerCase();
+          const rowStatus = String(row.status || "").toLowerCase();
+
+          const matchesQuery = !q || rowId.includes(q) || rowDate.includes(q) || rowCategory.includes(q) || rowSummary.includes(q) || rowStatus.includes(q);
+          const matchesCategory = !category || rowCategory === category;
+          const matchesDate = !date || rowDate === date;
+          return matchesQuery && matchesCategory && matchesDate;
+        });
+
+        rowsWrap.innerHTML = renderHistoryRows(filteredRows);
+      };
+
+      const exportCsv = () => {
+        const header = ["ID", "Date", "Category", "Summary", "Status"];
+        const lines = [header.join(",")];
+        filteredRows.forEach((row) => {
+          const values = [
+            row.id || "",
+            row.date || "",
+            row.category || "",
+            row.summary || "",
+            row.status || "",
+          ].map((val) => `"${String(val).replace(/"/g, '""')}"`);
+          lines.push(values.join(","));
+        });
+
+        const csv = lines.join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", "ticket_history.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      };
+
+      searchInput.addEventListener("input", applyFilters);
+      categoryFilter.addEventListener("change", applyFilters);
+      dateFilter.addEventListener("change", applyFilters);
+      exportBtn.addEventListener("click", exportCsv);
+    }
+
+    function renderHelpCard(assistant) {
+      return `
+        <aside class="help-card">
+          <img src="${assistant}" alt="assistant" class="assistant-img" />
+          <h3>Welcome to your AI-powered support assistant!</h3>
+          <p>Enter a customer message to start analyzing support tickets.</p>
+
+          <div class="how-card">
+            <div class="how-title"><span class="step-badge soft">.</span> How it works <span class="info-badge">i</span></div>
+            <div class="how-item"><span class="step-badge">1</span><span class="step-text">Enter a customer 'issue in the input above</span></div>
+            <div class="how-item"><span class="step-badge">2</span><span class="step-text">Click the Analyze button</span></div>
+            <div class="how-item"><span class="step-badge">3</span><span class="step-text">View category, summary, suggested reply, &amp; similar</span></div>
+          </div>
+        </aside>
+      `;
+    }
+
+    function renderApp(data) {
+      const css = data.css || "";
+      const avatar = data.avatar || "";
+      const assistant = data.assistant || "";
+      const activePage = data.active_page || "analyze";
+      const authenticated = !!data.authenticated;
+      const authMode = String(data.auth_mode || "login").toLowerCase();
+
+      const navClass = (name) => `nav-item${activePage === name ? " active" : ""}`;
+
+      let mainContent = "";
+      if (!authenticated) {
+        document.getElementById("dynamic-css").textContent = css;
+        if (authMode === "signup") {
+          document.getElementById("root").innerHTML = renderSignupPage(data);
+          bindSignupControls();
+        } else {
+          document.getElementById("root").innerHTML = renderLoginPage(data);
+          bindLoginControls();
+        }
+        setTimeout(() => setFrameHeight(document.documentElement.scrollHeight || 980), 0);
+        return;
+      } else if (activePage === "home") {
+        mainContent = renderHomePage(data);
+      } else if (activePage === "history") {
+        mainContent = renderHistoryPage(data);
+      } else if (activePage === "settings") {
+        mainContent = renderSettingsPage();
+      } else {
+        mainContent = renderAnalyzePage(data);
+      }
+
+      document.getElementById("dynamic-css").textContent = css;
+      document.getElementById("root").innerHTML = `
+        <div class="app-shell">
+          <aside class="sidebar">
+            <div class="avatar-wrap">
+              <img src="${avatar}" alt="bot" class="avatar" />
+            </div>
+
+            <div class="dashboard-pill">AI Customer Support Dashboard</div>
+
+            <div class="nav-card">
+              <div class="${navClass("home")}" data-page="home"><span class="icon icon-home"></span>Home</div>
+              <div class="${navClass("analyze")}" data-page="analyze"><span class="icon icon-target"></span>Analyze Ticket</div>
+              <div class="${navClass("history")}" data-page="history"><span class="icon icon-clock"></span>History</div>
+              <div class="${navClass("settings")}" data-page="settings"><span class="icon icon-gear"></span>Settings</div>
+              <div class="nav-item nav-logout" data-action="logout"><span class="icon icon-logout"></span>Log Out</div>
+            </div>
+          </aside>
+
+          <main class="main-content">
+            ${mainContent}
+          </main>
+        </div>
+      `;
+
+      document.querySelectorAll(".nav-item[data-page]").forEach((item) => {
+        item.addEventListener("click", () => {
+          const page = item.getAttribute("data-page");
+          setComponentValue({ action: "navigate", page: page, event_ts: Date.now() });
+        });
+      });
+      document.querySelectorAll(".nav-item[data-action='logout']").forEach((item) => {
+        item.addEventListener("click", () => {
+          setComponentValue({ action: "logout", event_ts: Date.now() });
+        });
+      });
+
+      if (activePage === "analyze") {
+        const analyzeBtn = document.getElementById("analyzeBtn");
+        const ticketInput = document.getElementById("ticketInput");
+
+        const emitAnalyze = () => {
+          const text = (ticketInput.value || "").trim();
+          if (!text) return;
+          setComponentValue({ action: "analyze", message: text, event_ts: Date.now() });
+        };
+
+        if (analyzeBtn) analyzeBtn.addEventListener("click", emitAnalyze);
+        if (ticketInput) {
+          ticketInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              emitAnalyze();
+            }
+          });
+        }
+      }
+      if (activePage === "history") {
+        bindHistoryControls(Array.isArray(data.history_rows) ? data.history_rows : []);
+      }
+      if (activePage === "settings") {
+        bindSettingsPageControls();
+      }
+
+      setTimeout(() => setFrameHeight(document.documentElement.scrollHeight || 1300), 0);
+    }
+
+    window.addEventListener("message", (event) => {
+      if (!event.data || event.data.type !== "streamlit:render") return;
+      const args = event.data.args || {};
+      const data = args.data || args;
+      renderApp(data);
+    });
+
+    setComponentReady();
+    setFrameHeight(1300);
+  </script>
+</body>
+</html>

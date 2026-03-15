@@ -1,0 +1,72 @@
+.input-card {
+  width: 100%;
+  border-radius: 22px;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: linear-gradient(145deg, #f2eff8 0%, #ebe6f2 100%);
+  box-shadow: 0 10px 24px rgba(105, 97, 154, 0.12);
+}
+
+.search-box {
+  height: 64px;
+  border-radius: 24px 0 0 24px;
+  border: 2px solid #d9d4e7;
+  border-right: none;
+  background: linear-gradient(140deg, #f7f4fb 0%, #ece7f2 100%);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+
+.placeholder {
+  color: #8a83ad;
+  font-size: 18px;
+}
+
+.ticket-input {
+  flex: 1;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #8a83ad;
+  font-size: 18px;
+}
+
+.ticket-input::placeholder {
+  color: #8a83ad;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.result-hidden {
+  display: none;
+}
+
+.panel-hidden {
+  visibility: hidden;
+}
+
+.search-arrow {
+  color: #4497dd;
+  font-size: 42px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.analyze-btn {
+  height: 64px;
+  border: none;
+  border-radius: 0 24px 24px 0;
+  background: linear-gradient(140deg, #56afe7 0%, #2a93d5 100%);
+  min-width: 220px;
+  color: white;
+  font-size: 23px;
+  cursor: default;
+}

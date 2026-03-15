@@ -1,0 +1,28 @@
+.app-shell {
+  width: 100%;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 282px 1fr;
+  color: #5a547d;
+}
+
+.main-content {
+  padding: 48px 48px 34px;
+  border-left: 1px solid #d8d2e5;
+}
+
+h1 {
+  margin: 0 0 22px;
+  font-size: 58px;
+  line-height: 1.04;
+  font-weight: 800;
+  color: #4f4a73;
+}
+
+h2 {
+  margin: 34px 0 16px;
+  font-size: 56px;
+  line-height: 1.05;
+  font-weight: 800;
+  color: #4f4a73;
+}

@@ -1,0 +1,47 @@
+@media (max-width: 1300px) {
+  h1,
+  h2 {
+    font-size: 40px;
+  }
+
+  .analysis-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 980px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-bottom: 1px solid #d7d1e6;
+    padding-bottom: 18px;
+  }
+
+  .main-content {
+    border-left: none;
+    padding: 22px 20px 28px;
+  }
+
+  h1,
+  h2 {
+    font-size: 30px;
+  }
+
+  .input-card {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .search-box,
+  .analyze-btn {
+    width: 100%;
+    border-radius: 18px;
+  }
+
+  .search-box {
+    border-right: 2px solid #d9d4e7;
+  }
+}

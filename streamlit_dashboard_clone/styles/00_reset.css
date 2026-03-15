@@ -1,0 +1,18 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  font-family: "Segoe UI", "Nunito", Tahoma, sans-serif;
+  background: radial-gradient(circle at 36% 15%, #f3f0f8 0%, #ece7f4 55%, #e6e1ef 100%);
+}
+
+button,
+input {
+  font-family: inherit;
+}

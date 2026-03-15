@@ -1,0 +1,138 @@
+.sidebar {
+  padding: 36px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.avatar-wrap {
+  width: 116px;
+  height: 116px;
+  border-radius: 26px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #f2f0f8 0%, #dfdaec 100%);
+  box-shadow: 0 10px 22px rgba(98, 87, 147, 0.15);
+}
+
+.avatar {
+  width: 88px;
+  height: 88px;
+}
+
+.dashboard-pill {
+  width: 100%;
+  text-align: center;
+  padding: 18px 16px;
+  border-radius: 18px;
+  font-size: 18px;
+  font-weight: 500;
+  color: #e9e9f7;
+  background: linear-gradient(115deg, #a4a0e2 0%, #aeaae7 100%);
+}
+
+.nav-card {
+  width: 100%;
+  background: linear-gradient(150deg, #f3f1f9 0%, #e8e3f1 100%);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: 0 12px 28px rgba(97, 89, 144, 0.11);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  color: #5f5a87;
+  margin: 3px 0;
+  border-radius: 12px;
+  padding: 11px 12px;
+}
+
+.nav-item.active {
+  background: linear-gradient(120deg, #d4d5ef 0%, #c3c6ea 100%);
+  box-shadow: inset 4px 0 0 #4e8cd8;
+  color: #3b436f;
+  font-weight: 700;
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #5fa0e3;
+  border-radius: 50%;
+  display: inline-block;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.icon-home::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-left: 2px solid #5fa0e3;
+  border-top: 2px solid #5fa0e3;
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  transform: rotate(45deg);
+}
+
+.icon-target::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 2px solid #2d7ec8;
+  border-radius: 50%;
+  position: absolute;
+  top: 5px;
+  left: 5px;
+}
+
+.icon-clock::before {
+  content: "";
+  width: 2px;
+  height: 7px;
+  background: #847dae;
+  position: absolute;
+  top: 4px;
+  left: 9px;
+}
+
+.icon-clock::after {
+  content: "";
+  width: 6px;
+  height: 2px;
+  background: #847dae;
+  position: absolute;
+  top: 10px;
+  left: 9px;
+}
+
+.icon-gear::before {
+  content: "⚙";
+  position: absolute;
+  inset: 0;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  color: #847dae;
+}
+
+.icon-logout::before {
+  content: "↩";
+  position: absolute;
+  inset: 0;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  color: #847dae;
+}
+
+.nav-logout {
+  margin-top: 8px;
+  border-top: 1px solid #ddd6eb;
+  padding-top: 13px;
+}
